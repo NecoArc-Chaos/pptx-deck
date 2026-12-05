@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安装依赖与字体
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-liberation
+          python -m pip install -r requirements.txt
+      - name: 单元测试
+        run: python -m unittest discover -s tests -v
+
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安装渲染链路
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libreoffice-impress poppler-utils fonts-noto-cjk fonts-liberation
+          python -m pip install -r requirements.txt
+      - name: 体检
+        run: ./bin/ppt-doctor
+      - name: 生成并质检示例
+        run: |
+          python examples/demo.py out/demo.pptx
+          python deckkit.py out/demo.pptx
+      - name: 渲染预览
+        run: ./bin/ppt2png out/demo.pptx out/preview 110
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preview
+          path: out/
